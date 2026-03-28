@@ -1,121 +1,207 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, useEffect } from "react";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+interface User {
+  name: string;
+  email: string;
+  password: string;
 }
 
-export default App
+function App() {
+  const [page, setPage] = useState<"home" | "auth" | "dashboard">("home");
+  const [isLogin, setIsLogin] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  const [form, setForm] = useState<User>({
+    name: "",
+    email: "",
+    password: "",
+  });
+
+  // =========================
+  // STORAGE FUNCTIONS
+  // =========================
+  const getUsers = (): User[] => {
+    return JSON.parse(localStorage.getItem("users") || "[]");
+  };
+
+  const saveUsers = (users: User[]) => {
+    localStorage.setItem("users", JSON.stringify(users));
+  };
+
+  // =========================
+  // HANDLE INPUT
+  // =========================
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const resetForm = () => {
+    setForm({ name: "", email: "", password: "" });
+  };
+
+  // =========================
+  // AUTH LOGIC
+  // =========================
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!form.email || !form.password || (!isLogin && !form.name)) {
+      alert("Please fill all fields");
+      return;
+    }
+
+    const users = getUsers();
+
+    if (isLogin) {
+      const user = users.find(
+        (u) => u.email === form.email && u.password === form.password
+      );
+
+      if (user) {
+        setCurrentUser(user);
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        setPage("dashboard");
+        resetForm();
+      } else {
+        alert("Invalid email or password");
+      }
+    } else {
+      const exists = users.some((u) => u.email === form.email);
+      if (exists) {
+        alert("User already exists!");
+        return;
+      }
+
+      saveUsers([...users, form]);
+      alert("Registered successfully!");
+      setIsLogin(true);
+      resetForm();
+    }
+  };
+
+  // =========================
+  // LOGOUT
+  // =========================
+  const logout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem("currentUser");
+    setPage("home");
+  };
+
+  // =========================
+  // AUTO LOGIN
+  // =========================
+  useEffect(() => {
+    const saved = localStorage.getItem("currentUser");
+    if (saved) {
+      setCurrentUser(JSON.parse(saved));
+      setPage("dashboard");
+    }
+  }, []);
+
+  // =========================
+  // UI PAGES
+  // =========================
+
+  // 🏠 HOME
+  if (page === "home") {
+    return (
+      <div className="auth-container">
+        <div className="gradient-bg"></div>
+
+        <div className="home-content fade-in">
+          <h1>Welcome 🚀</h1>
+          <p>Your modern login system with dashboard</p>
+
+          <button className="auth-btn" onClick={() => setPage("auth")}>
+            Get Started
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 📊 DASHBOARD
+  if (page === "dashboard" && currentUser) {
+    return (
+      <div className="auth-container">
+        <div className="gradient-bg"></div>
+
+        <div className="auth-card slide-up">
+          <h2>Dashboard 🎉</h2>
+          <p>
+            Welcome, <strong>{currentUser.name}</strong>
+          </p>
+          <p>{currentUser.email}</p>
+
+          <button className="auth-btn" onClick={logout}>
+            Logout
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 🔐 AUTH PAGE
+  return (
+    <div className="auth-container">
+      <div className="gradient-bg"></div>
+
+      <form className="auth-card animated" onSubmit={handleSubmit}>
+        <h2>{isLogin ? "Login" : "Register"}</h2>
+
+        {!isLogin && (
+          <input
+            className="auth-input"
+            name="name"
+            value={form.name}
+            placeholder="Full Name"
+            onChange={handleChange}
+          />
+        )}
+
+        <input
+          className="auth-input"
+          name="email"
+          type="email"
+          value={form.email}
+          placeholder="Email"
+          onChange={handleChange}
+        />
+
+        <input
+          className="auth-input"
+          name="password"
+          type="password"
+          value={form.password}
+          placeholder="Password"
+          onChange={handleChange}
+        />
+
+        <button className="auth-btn" type="submit">
+          {isLogin ? "Login" : "Register"}
+        </button>
+
+        <p className="auth-switch">
+          {isLogin ? "No account?" : "Already registered?"}
+          <span
+            onClick={() => {
+              setIsLogin(!isLogin);
+              resetForm();
+            }}
+          >
+            {isLogin ? " Register" : " Login"}
+          </span>
+        </p>
+
+        {/* BACK BUTTON */}
+        <p className="auth-switch">
+          <span onClick={() => setPage("home")}>⬅ Back to Home</span>
+        </p>
+      </form>
+    </div>
+  );
+}
+
+export default App;
